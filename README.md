@@ -84,6 +84,11 @@ compare-tool/
 3. Specify columns to compare (comma-separated)
 4. Click "Compare Data" to see differences
 
+Code couleur :
+🟡 Jaune : Cellules différentes entre left et right
+🔴 Rouge : Ligne manquante dans left
+🔵 Bleu : Ligne manquante dans right
+
 ## Data Source Configuration
 
 ### CSV
