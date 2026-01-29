@@ -1,0 +1,421 @@
+<div class="comparison-container">
+  <mat-tab-group>
+    <!-- Load Data Tab -->
+    <mat-tab label="Load Data">
+      <div class="tab-content">
+        <mat-card>
+          <mat-card-header>
+            <mat-card-title>Load Data Source</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <mat-form-field class="full-width">
+              <mat-label>Source Type</mat-label>
+              <mat-select [(ngModel)]="selectedSourceType" [value]="selectedSourceType()">
+                <mat-option value="csv">CSV File</mat-option>
+                <mat-option value="snowflake">Snowflake</mat-option>
+                <mat-option value="synapse">Azure Synapse</mat-option>
+                <mat-option value="athena">AWS Athena (OKTA)</mat-option>
+              </mat-select>
+            </mat-form-field>
+
+            <!-- CSV Configuration -->
+            @if (selectedSourceType() === 'csv') {
+              <div class="source-config">
+                <mat-form-field class="full-width">
+                  <mat-label>File Path</mat-label>
+                  <input matInput [(ngModel)]="csvFilePath" [value]="csvFilePath()" placeholder="C:\path\to\file.csv">
+                </mat-form-field>
+                <button mat-raised-button color="primary" (click)="loadCSV()" [disabled]="loading()">
+                  <mat-icon>upload_file</mat-icon>
+                  Load CSV
+                </button>
+              </div>
+            }
+
+            <!-- Snowflake Configuration -->
+            @if (selectedSourceType() === 'snowflake') {
+              <div class="source-config">
+                <mat-form-field class="full-width">
+                  <mat-label>Account</mat-label>
+                  <input matInput [(ngModel)]="snowflakeConfig().account">
+                </mat-form-field>
+                <mat-form-field class="full-width">
+                  <mat-label>Username</mat-label>
+                  <input matInput [(ngModel)]="snowflakeConfig().username">
+                </mat-form-field>
+                <mat-form-field class="full-width">
+                  <mat-label>Password</mat-label>
+                  <input matInput type="password" [(ngModel)]="snowflakeConfig().password">
+                </mat-form-field>
+                <mat-form-field class="full-width">
+                  <mat-label>Database</mat-label>
+                  <input matInput [(ngModel)]="snowflakeConfig().database">
+                </mat-form-field>
+                <mat-form-field class="full-width">
+                  <mat-label>Schema</mat-label>
+                  <input matInput [(ngModel)]="snowflakeConfig().schema">
+                </mat-form-field>
+                <mat-form-field class="full-width">
+                  <mat-label>Warehouse</mat-label>
+                  <input matInput [(ngModel)]="snowflakeConfig().warehouse">
+                </mat-form-field>
+                <mat-form-field class="full-width">
+                  <mat-label>Query</mat-label>
+                  <textarea matInput rows="4" [(ngModel)]="snowflakeConfig().query" placeholder="SELECT * FROM table"></textarea>
+                </mat-form-field>
+                <button mat-raised-button color="primary" (click)="loadSnowflake()" [disabled]="loading()">
+                  <mat-icon>cloud</mat-icon>
+                  Load from Snowflake
+                </button>
+              </div>
+            }
+
+            <!-- Synapse Configuration -->
+            @if (selectedSourceType() === 'synapse') {
+              <div class="source-config">
+                <mat-form-field class="full-width">
+                  <mat-label>Server</mat-label>
+                  <input matInput [(ngModel)]="synapseConfig().server" placeholder="yourserver.database.windows.net">
+                </mat-form-field>
+                <mat-form-field class="full-width">
+                  <mat-label>Database</mat-label>
+                  <input matInput [(ngModel)]="synapseConfig().database">
+                </mat-form-field>
+                
+                <mat-form-field class="full-width">
+                  <mat-label>Authentication Type</mat-label>
+                  <mat-select [(ngModel)]="synapseConfig().authenticationType">
+                    <mat-option value="sql">SQL Authentication</mat-option>
+                    <mat-option value="azure-ad">Microsoft Entra ID (Azure AD)</mat-option>
+                  </mat-select>
+                </mat-form-field>
+
+                @if (synapseConfig().authenticationType === 'sql') {
+                  <mat-form-field class="full-width">
+                    <mat-label>Username</mat-label>
+                    <input matInput [(ngModel)]="synapseConfig().username">
+                  </mat-form-field>
+                  <mat-form-field class="full-width">
+                    <mat-label>Password</mat-label>
+                    <input matInput type="password" [(ngModel)]="synapseConfig().password">
+                  </mat-form-field>
+                }
+
+                @if (synapseConfig().authenticationType === 'azure-ad') {
+                  <h3>Microsoft Entra ID Authentication</h3>
+                  <p class="info-text">
+                    <mat-icon inline>info</mat-icon>
+                    Un navigateur s'ouvrira pour vous connecter avec votre compte Microsoft Office 365.
+                  </p>
+                  <mat-form-field class="full-width">
+                    <mat-label>Email (optionnel, pour pré-remplir)</mat-label>
+                    <input matInput [(ngModel)]="synapseConfig().azureAdEmail" type="email" placeholder="user@company.com">
+                  </mat-form-field>
+                }
+
+                <mat-form-field class="full-width">
+                  <mat-label>Query</mat-label>
+                  <textarea matInput rows="4" [(ngModel)]="synapseConfig().query" placeholder="SELECT * FROM table"></textarea>
+                </mat-form-field>
+                <button mat-raised-button color="primary" (click)="loadSynapse()" [disabled]="loading()">
+                  <mat-icon>storage</mat-icon>
+                  Load from Synapse
+                </button>
+              </div>
+            }
+
+            <!-- Athena Configuration -->
+            @if (selectedSourceType() === 'athena') {
+              <div class="source-config">
+                <h3>AWS Athena Configuration</h3>
+                <mat-form-field class="full-width">
+                  <mat-label>AWS Region</mat-label>
+                  <input matInput [(ngModel)]="athenaConfig().region" placeholder="us-east-1">
+                </mat-form-field>
+                <mat-form-field class="full-width">
+                  <mat-label>Database</mat-label>
+                  <input matInput [(ngModel)]="athenaConfig().database">
+                </mat-form-field>
+                <mat-form-field class="full-width">
+                  <mat-label>Workgroup</mat-label>
+                  <input matInput [(ngModel)]="athenaConfig().workgroup" placeholder="primary">
+                </mat-form-field>
+                <mat-form-field class="full-width">
+                  <mat-label>S3 Output Location</mat-label>
+                  <input matInput [(ngModel)]="athenaConfig().outputLocation" placeholder="s3://bucket/path/">
+                </mat-form-field>
+                <mat-form-field class="full-width">
+                  <mat-label>Query</mat-label>
+                  <textarea matInput rows="4" [(ngModel)]="athenaConfig().query" placeholder="SELECT * FROM table"></textarea>
+                </mat-form-field>
+                
+                <div class="info-text">
+                  <mat-icon>info</mat-icon>
+                  <p>
+                    <strong>Before using Athena:</strong><br>
+                    Run the following command to authenticate with OKTA and get temporary AWS credentials:<br>
+                    <code>okta-aws-cli --org-domain login.airliquide.com --oidc-client-id 0oa7zfu2czorR9GX4417 --aws-acct-fed-app-id 0oa7zfwmpzwV9UovN417 --session-duration 14400 --open-browser --cache-access-token --profile dbt_4041_dev --write-aws-credentials</code><br>
+                    The application will use the AWS credentials stored in your profile.
+                  </p>
+                </div>
+                
+                <mat-form-field class="full-width">
+                  <mat-label>AWS Profile</mat-label>
+                  <input matInput [(ngModel)]="athenaConfig().awsProfile" placeholder="dbt_4041_dev">
+                </mat-form-field>
+                
+                <button mat-raised-button color="primary" (click)="loadAthena()" [disabled]="loading()">
+                  <mat-icon>cloud_queue</mat-icon>
+                  Load from Athena
+                </button>
+              </div>
+            }
+          </mat-card-content>
+        </mat-card>
+
+        <!-- Loaded Data Sources -->
+        <mat-card>
+          <mat-card-header>
+            <mat-card-title>Loaded Data Sources</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            @if (dataSources.length === 0) {
+              <p>No data sources loaded yet.</p>
+            } @else {
+              <table mat-table [dataSource]="dataSources" class="full-width">
+                <ng-container matColumnDef="name">
+                  <th mat-header-cell *matHeaderCellDef>Name</th>
+                  <td mat-cell *matCellDef="let source">{{source.name}}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="type">
+                  <th mat-header-cell *matHeaderCellDef>Type</th>
+                  <td mat-cell *matCellDef="let source">{{source.type}}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="rows">
+                  <th mat-header-cell *matHeaderCellDef>Rows</th>
+                  <td mat-cell *matCellDef="let source">{{source.rowCount}}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="actions">
+                  <th mat-header-cell *matHeaderCellDef>Actions</th>
+                  <td mat-cell *matCellDef="let source">
+                    <button mat-icon-button color="warn" (click)="removeDataSource(source.id)">
+                      <mat-icon>delete</mat-icon>
+                    </button>
+                  </td>
+                </ng-container>
+
+                <tr mat-header-row *matHeaderRowDef="['name', 'type', 'rows', 'actions']"></tr>
+                <tr mat-row *matRowDef="let row; columns: ['name', 'type', 'rows', 'actions'];"></tr>
+              </table>
+            }
+          </mat-card-content>
+        </mat-card>
+      </div>
+    </mat-tab>
+
+    <!-- Compare Data Tab -->
+    <mat-tab label="Compare Data">
+      <div class="tab-content">
+        <mat-card>
+          <mat-card-header>
+            <mat-card-title>Configure Comparison</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <mat-form-field class="full-width">
+              <mat-label>Left Data Source</mat-label>
+              <mat-select [(ngModel)]="leftDataSource" [value]="leftDataSource()">
+                @for (source of dataSources; track source.id) {
+                  <mat-option [value]="source.id">{{source.name}}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field class="full-width">
+              <mat-label>Right Data Source</mat-label>
+              <mat-select [(ngModel)]="rightDataSource" [value]="rightDataSource()">
+                @for (source of dataSources; track source.id) {
+                  <mat-option [value]="source.id">{{source.name}}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <div class="key-columns-section">
+              <h4>Key Columns</h4>
+              <p class="hint-text">Select one or more columns to use as keys for comparison</p>
+              
+              @if (availableKeyColumns().length === 0) {
+                <p class="info-text">
+                  <mat-icon>info</mat-icon>
+                  Please select both data sources to see available key columns
+                </p>
+              } @else {
+                <div class="selected-columns-display">
+                  <strong>Selected:</strong> 
+                  @if (selectedKeyColumns().length === 0) {
+                    <span class="no-selection">No columns selected</span>
+                  } @else {
+                    <span class="selected-text">{{ selectedKeyColumns().join(', ') }}</span>
+                  }
+                </div>
+                
+                <div class="columns-checkbox-list">
+                  @for (column of availableKeyColumns(); track column) {
+                    <mat-checkbox 
+                      [checked]="isKeyColumnSelected(column)"
+                      (change)="toggleKeyColumn(column, $event.checked)">
+                      {{column}}
+                    </mat-checkbox>
+                  }
+                </div>
+              }
+            </div>
+
+            <div class="key-columns-section">
+              <h4>Exclude Columns (optional)</h4>
+              <p class="hint-text">Select columns to exclude from comparison and display</p>
+              
+              @if (availableExcludeColumns().length === 0) {
+                <p class="info-text">
+                  <mat-icon>info</mat-icon>
+                  Please select both data sources to see available columns
+                </p>
+              } @else {
+                <div class="selected-columns-display">
+                  <strong>Excluded:</strong> 
+                  @if (selectedExcludeColumns().length === 0) {
+                    <span class="no-selection">No columns excluded (all columns will be compared)</span>
+                  } @else {
+                    <span class="selected-text">{{ selectedExcludeColumns().join(', ') }}</span>
+                  }
+                </div>
+                
+                <div class="columns-checkbox-list">
+                  @for (column of availableExcludeColumns(); track column) {
+                    <mat-checkbox 
+                      [checked]="isExcludeColumnSelected(column)"
+                      (change)="toggleExcludeColumn(column, $event.checked)">
+                      {{column}}
+                    </mat-checkbox>
+                  }
+                </div>
+              }
+            </div>
+
+            <button mat-raised-button color="accent" (click)="compareData()" [disabled]="loading()">
+              <mat-icon>compare_arrows</mat-icon>
+              Compare Data
+            </button>
+          </mat-card-content>
+        </mat-card>
+
+        <!-- Comparison Results -->
+        @if (comparisonResults().length > 0) {
+          <mat-card>
+            <mat-card-header>
+              <mat-card-title>
+                Comparison Results ({{ comparisonResults().length }} differences)
+                <span class="navigation-controls">
+                  <button mat-mini-fab color="primary" 
+                          (click)="goToPreviousDifference()" 
+                          [disabled]="allDifferences().length === 0"
+                          matTooltip="Previous difference (Ctrl+Shift+P)">
+                    <mat-icon>arrow_upward</mat-icon>
+                  </button>
+                  <span class="difference-counter">
+                    @if (allDifferences().length > 0 && currentDifferenceIndex() >= 0) {
+                      {{ currentDifferenceIndex() + 1 }} / {{ allDifferences().length }}
+                    } @else {
+                      {{ allDifferences().length }} cells with differences
+                    }
+                  </span>
+                  <button mat-mini-fab color="primary" 
+                          (click)="goToNextDifference()" 
+                          [disabled]="allDifferences().length === 0"
+                          matTooltip="Next difference (Ctrl+Shift+N)">
+                    <mat-icon>arrow_downward</mat-icon>
+                  </button>
+                </span>
+              </mat-card-title>
+            </mat-card-header>
+            <mat-card-content>
+              <div class="comparison-container">
+                <!-- Left Table (Source) -->
+                <div class="table-section">
+                  <h3>Left Data Source</h3>
+                  <div class="left-table-container" (scroll)="onLeftScroll($event)">
+                    <table class="comparison-table">
+                      <thead>
+                        <tr>
+                          @for (column of displayedColumns(); track column) {
+                            <th [class.sticky-column]="isKeyColumn(column)"
+                                [ngStyle]="isKeyColumn(column) ? {'position': 'sticky', 'left.px': getKeyColumnLeft(column), 'top': '0', 'z-index': '20'} : {'position': 'sticky', 'top': '0', 'z-index': '10'}">
+                              {{column}}
+                            </th>
+                          }
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (row of leftTableData(); track $index; let i = $index) {
+                          <tr>
+                            @for (column of displayedColumns(); track column) {
+                              <td [ngClass]="getCellClass(i, column)"
+                                  [class.sticky-column]="isKeyColumn(column)"
+                                  [ngStyle]="isKeyColumn(column) ? {'position': 'sticky', 'left.px': getKeyColumnLeft(column), 'z-index': '5'} : {}">
+                                {{row[column] || 'NULL'}}
+                              </td>
+                            }
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <!-- Right Table (Target) -->
+                <div class="table-section">
+                  <h3>Right Data Source</h3>
+                  <div class="right-table-container" (scroll)="onRightScroll($event)">
+                    <table class="comparison-table">
+                      <thead>
+                        <tr>
+                          @for (column of displayedColumns(); track column) {
+                            <th [class.sticky-column]="isKeyColumn(column)"
+                                [ngStyle]="isKeyColumn(column) ? {'position': 'sticky', 'left.px': getKeyColumnLeft(column), 'top': '0', 'z-index': '20'} : {'position': 'sticky', 'top': '0', 'z-index': '10'}">
+                              {{column}}
+                            </th>
+                          }
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (row of rightTableData(); track $index; let i = $index) {
+                          <tr>
+                            @for (column of displayedColumns(); track column) {
+                              <td [ngClass]="getCellClass(i, column)"
+                                  [class.sticky-column]="isKeyColumn(column)"
+                                  [ngStyle]="isKeyColumn(column) ? {'position': 'sticky', 'left.px': getKeyColumnLeft(column), 'z-index': '5'} : {}">
+                                {{row[column] || 'NULL'}}
+                              </td>
+                            }
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </mat-card-content>
+          </mat-card>
+        }
+      </div>
+    </mat-tab>
+  </mat-tab-group>
+
+  @if (loading()) {
+    <div class="loading-overlay">
+      <mat-spinner></mat-spinner>
+    </div>
+  }
+</div>
