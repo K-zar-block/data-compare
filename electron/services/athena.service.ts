@@ -39,7 +39,7 @@ export class AthenaService {
     // Wait for query to complete
     let queryStatus = 'RUNNING';
     while (queryStatus === 'RUNNING' || queryStatus === 'QUEUED') {
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      await new Promise(resolve => setTimeout(resolve, 10000));
 
       const statusCommand = new GetQueryExecutionCommand({
         QueryExecutionId: queryExecutionId
@@ -53,23 +53,40 @@ export class AthenaService {
       }
     }
 
-    // Get query results
-    const resultsCommand = new GetQueryResultsCommand({
-      QueryExecutionId: queryExecutionId
-    });
+    // Get query results with pagination
+    let allRows: any[] = [];
+    let nextToken: string | undefined;
+    let headers: string[] = [];
 
-    const resultsResponse = await client.send(resultsCommand);
-    const rows = resultsResponse.ResultSet?.Rows || [];
+    do {
+      const resultsCommand = new GetQueryResultsCommand({
+        QueryExecutionId: queryExecutionId,
+        NextToken: nextToken,
+        MaxResults: 1000
+      });
 
-    if (rows.length === 0) {
+      const resultsResponse = await client.send(resultsCommand);
+      const rows = resultsResponse.ResultSet?.Rows || [];
+
+      // Get headers from first page only
+      if (!nextToken && rows.length > 0) {
+        headers = rows[0].Data?.map(col => col.VarCharValue || '') || [];
+      }
+
+      // Skip header row on subsequent pages
+      const rowsToAdd = nextToken ? rows : rows.slice(1);
+      allRows = allRows.concat(rowsToAdd);
+
+      nextToken = resultsResponse.NextToken;
+    } while (nextToken);
+
+    if (allRows.length === 0) {
       return [];
     }
 
-    // Parse results
-    const headers = rows[0].Data?.map(col => col.VarCharValue || '') || [];
-    const data = rows.slice(1).map(row => {
+    const data = allRows.map(row => {
       const obj: any = {};
-      row.Data?.forEach((col, idx) => {
+      row.Data?.forEach((col: any, idx: number) => {
         obj[headers[idx]] = col.VarCharValue;
       });
       return obj;
