@@ -154,14 +154,14 @@
                   <p>
                     <strong>Before using Athena:</strong><br>
                     Run the following command to authenticate with OKTA and get temporary AWS credentials:<br>
-                    <code>okta-aws-cli --org-domain login.airliquide.com --oidc-client-id 0oa7zfu2czorR9GX4417 --aws-acct-fed-app-id 0oa7zfwmpzwV9UovN417 --session-duration 14400 --open-browser --cache-access-token --profile dbt_4041_dev --write-aws-credentials</code><br>
+                    <code>okta-aws-cli --org-domain login.my_company.com --oidc-client-id client_id --aws-acct-fed-app-id app_id --session-duration 14400 --open-browser --cache-access-token --profile aws_profile --write-aws-credentials</code><br>
                     The application will use the AWS credentials stored in your profile.
                   </p>
                 </div>
                 
                 <mat-form-field class="full-width">
                   <mat-label>AWS Profile</mat-label>
-                  <input matInput [(ngModel)]="athenaConfig().awsProfile" placeholder="dbt_4041_dev">
+                  <input matInput [(ngModel)]="athenaConfig().awsProfile" placeholder="aws_profile">
                 </mat-form-field>
                 
                 <button mat-raised-button color="primary" (click)="loadAthena()" [disabled]="loading()">

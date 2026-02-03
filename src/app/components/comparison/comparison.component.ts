@@ -79,7 +79,7 @@ export class ComparisonComponent {
     workgroup: 'primary',
     outputLocation: '',
     query: '',
-    awsProfile: 'dbt_4041_dev'
+    awsProfile: 'aws_profile'
   });
   
   // Comparison config
